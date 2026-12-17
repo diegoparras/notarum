@@ -51,12 +51,21 @@ else
   docker login ghcr.io -u "$USUARIO"
 fi
 
-echo "==> Construyendo $IMAGEN:$VERSION"
-docker build -t "$IMAGEN:$VERSION" -t "$IMAGEN:latest" --build-arg VERSION="$VERSION"   --label org.opencontainers.image.version="$VERSION" .
+# Para amd64 (servidores) y arm64 (Mac con Apple Silicon), igual que el CI.
+# Un docker build común publicaría sólo la arquitectura de esta máquina: desde
+# una Mac, una imagen que el servidor amd64 no puede correr.
+PLATAFORMAS=linux/amd64,linux/arm64
 
-echo "==> Publicando"
-docker push "$IMAGEN:$VERSION"
-docker push "$IMAGEN:latest"
+# El builder por defecto no arma imágenes de varias plataformas: se usa uno
+# propio, creado la primera vez. Docker Desktop ya trae la emulación necesaria.
+if ! docker buildx inspect notarum >/dev/null 2>&1; then
+  docker buildx create --name notarum --driver docker-container >/dev/null
+fi
+
+echo "==> Construyendo y publicando $IMAGEN:$VERSION ($PLATAFORMAS)"
+docker buildx build --builder notarum --platform "$PLATAFORMAS" \
+  -t "$IMAGEN:$VERSION" -t "$IMAGEN:latest" --build-arg VERSION="$VERSION" \
+  --label org.opencontainers.image.version="$VERSION" --push .
 
 echo
 echo "Listo. La imagen quedó en $IMAGEN:$VERSION"
