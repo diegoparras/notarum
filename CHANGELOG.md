@@ -5,6 +5,15 @@ Versionado semántico. Cada versión que se publica tiene su sección acá: es l
 que muestran el arranque del contenedor, la página de novedades del lector,
 el Release de GitHub y `notarum notas`.
 
+## [1.8.4] - 2026-12-17
+
+### Cambiado
+- **La imagen corre nativa en Mac con Apple Silicon**: se publica para
+  `linux/amd64` y `linux/arm64`, y `docker pull` elige sola la que va. Antes
+  sólo había amd64, y en una Mac M1/M2/M3/M4 Docker la emulaba: más lenta y
+  con aviso de plataforma. El CI verifica que lo publicado traiga las dos, y
+  `publicar.sh` también publica las dos.
+
 ## [1.8.3] - 2026-11-20
 
 ### Seguridad

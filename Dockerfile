@@ -1,5 +1,9 @@
 # --- compilación -------------------------------------------------------------
-FROM golang:1.25-alpine AS build
+# La imagen se publica para amd64 (servidores) y arm64 (Mac con Apple Silicon,
+# Graviton, Raspberry Pi). La compilación corre siempre en la arquitectura de
+# la máquina que construye y cruza a la de destino: Go lo hace solo, sin
+# emulación, así que sumar arm64 casi no alarga el build.
+FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS build
 
 WORKDIR /src
 
@@ -9,15 +13,20 @@ RUN go mod download
 
 COPY . .
 
-ARG VERSION=1.8.3
+# La suite corre en el build: una imagen no se publica con tests rojos. Corre
+# en la arquitectura de quien construye, una sola vez aunque se pidan varias.
+# Va antes de TARGETARCH para que esa capa la compartan todas las plataformas.
+RUN go test ./...
+
+ARG VERSION=1.8.4
+# Los completa buildx según la plataforma pedida (--platform linux/arm64, ...).
+# Con un docker build común valen lo de la máquina, como antes.
+ARG TARGETOS TARGETARCH
 # CGO apagado: el binario queda estático y corre en una imagen mínima.
-RUN CGO_ENABLED=0 GOOS=linux go build \
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build \
       -trimpath \
       -ldflags "-s -w -X main.version=${VERSION}" \
       -o /out/notarum ./cmd/notarum
-
-# La suite corre en el build: una imagen no se publica con tests rojos.
-RUN go test ./...
 
 # --- imagen final ------------------------------------------------------------
 FROM alpine:3.20

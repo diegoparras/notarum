@@ -158,8 +158,13 @@ jobs:
             cat "$RUNNER_TEMP/notas.md"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # El driver por defecto no sabe exportar caché: sin esto el build falla
-      # antes de empezar.
+      # La imagen sale para amd64 y arm64 (Mac con Apple Silicon). Go compila
+      # cruzado sin emulación, pero la etapa final (apk add) corre en la
+      # arquitectura de destino: QEMU la ejecuta en este runner amd64.
+      - uses: docker/setup-qemu-action@v4
+
+      # El driver por defecto no sabe exportar caché ni armar imágenes de
+      # varias plataformas: sin esto el build falla antes de empezar.
       - uses: docker/setup-buildx-action@v4
 
       - uses: docker/login-action@v4
@@ -171,6 +176,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          platforms: linux/amd64,linux/arm64
           push: true
           build-args: VERSION=${{ steps.version.outputs.numero }}
           tags: |
@@ -180,6 +186,19 @@ jobs:
             org.opencontainers.image.version=${{ steps.version.outputs.numero }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Que lo publicado traiga de verdad las dos arquitecturas: si arm64
+      # faltara, en una Mac docker caería a emular amd64 sin decir nada.
+      - name: Que la imagen sirva en amd64 y en arm64
+        env:
+          IMAGEN: ghcr.io/${{ github.repository }}:${{ steps.version.outputs.numero }}
+        run: |
+          plataformas=$(docker buildx imagetools inspect "$IMAGEN" --format '{{json .Manifest}}' \
+            | jq -r '.manifests[].platform | "\(.os)/\(.architecture)"')
+          echo "$plataformas"
+          for p in linux/amd64 linux/arm64; do
+            echo "$plataformas" | grep -qx "$p" || { echo "::error::falta $p en $IMAGEN"; exit 1; }
+          done
 
       # El Release de la versión, con sus notas. Si ya existía, este push no
       # subió el número: la imagen nueva pisó a la anterior con la misma
