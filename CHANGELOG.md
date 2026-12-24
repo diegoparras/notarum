@@ -5,6 +5,14 @@ Versionado semántico. Cada versión que se publica tiene su sección acá: es l
 que muestran el arranque del contenedor, la página de novedades del lector,
 el Release de GitHub y `notarum notas`.
 
+## [1.8.4] - 2026-12-24
+
+### Corregido
+- El panel decía que de la cuarta sección el sitio del Boletín «sólo publica cien de los dos
+  mil quinientos» avisos de cada día. No es así: el resto llega por páginas, como en las otras
+  secciones. La cuarta sigue sin bajarse porque son altas de dominios de internet, sin número
+  ni página propia, y ahora el panel lo dice así.
+
 ## [1.8.3] - 2026-11-20
 
 ### Seguridad

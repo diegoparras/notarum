@@ -533,6 +533,14 @@ func TestElPanelDiceQueHayDeCadaSeccion(t *testing.T) {
 	if !strings.Contains(cuerpo, "cuarta sección") {
 		t.Error("no aclara que la cuarta sección no está")
 	}
+	// Y dice por qué de verdad. Al principio se creyó que el sitio publicaba
+	// sólo los primeros cien: el resto llega por páginas, como en las otras.
+	if strings.Contains(cuerpo, "sólo publica cien") {
+		t.Error("sigue diciendo que el sitio publica sólo cien de la cuarta")
+	}
+	if !strings.Contains(cuerpo, "no tienen la forma de un aviso") {
+		t.Error("no dice por qué la cuarta no se baja")
+	}
 }
 
 // Cada trabajo automático con su horario: no todos corren a la misma hora, y
